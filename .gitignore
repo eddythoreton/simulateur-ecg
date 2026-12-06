@@ -1,0 +1,14 @@
+# Dépendances et builds
+node_modules/
+app/node_modules/
+app/dist/
+app/build/
+*.log
+
+# Installateurs / binaires
+*.exe
+*.zip
+
+# Système
+Thumbs.db
+.DS_Store

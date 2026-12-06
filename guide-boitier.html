@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Boîtier simulateur ECG</title>
+<style>
+  :root {
+    --bg: #f7f6f2; --surface: #ffffff; --text: #1d2125; --muted: #5d6670; --line: #dcd9d1;
+    --accent: #0f7a4a; --accent-soft: #e3f3ea; --warn: #9a5b00; --warn-soft: #fbf0dc;
+    --red: #b3261e; --blue: #1f5fae; --wire: #1d2125;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #121518; --surface: #1a1f24; --text: #e6ebef; --muted: #98a3ad; --line: #2c343c;
+      --accent: #3ccf8a; --accent-soft: #163428; --warn: #f0b44a; --warn-soft: #34290f;
+      --red: #ff7b72; --blue: #79b0ff; --wire: #e6ebef;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #121518; --surface: #1a1f24; --text: #e6ebef; --muted: #98a3ad; --line: #2c343c;
+    --accent: #3ccf8a; --accent-soft: #163428; --warn: #f0b44a; --warn-soft: #34290f;
+    --red: #ff7b72; --blue: #79b0ff; --wire: #e6ebef;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 "Segoe UI", system-ui, -apple-system, sans-serif; }
+  .wrap { max-width: 900px; margin: 0 auto; padding: 32px 16px 80px; }
+  h1 { font-size: 30px; line-height: 1.2; margin: 0 0 8px; }
+  .lede { color: var(--muted); font-size: 18px; margin: 0 0 24px; }
+  h2 { font-size: 22px; margin: 48px 0 12px; padding-top: 8px; border-top: 1px solid var(--line); display: flex; gap: 10px; align-items: baseline; }
+  h2 .n { color: var(--accent); font-variant-numeric: tabular-nums; }
+  h3 { font-size: 17px; margin: 24px 0 8px; }
+  p, li { max-width: 72ch; }
+  nav.toc { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 18px; }
+  nav.toc ol { margin: 0; padding-left: 20px; columns: 2; column-gap: 32px; }
+  @media (max-width: 600px) { nav.toc ol { columns: 1; } }
+  nav.toc a { color: var(--text); text-decoration: none; }
+  nav.toc a:hover { color: var(--accent); }
+  .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 20px 0; }
+  .fact { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; }
+  .fact b { display: block; font-size: 20px; }
+  .fact span { color: var(--muted); font-size: 13px; }
+  .tablewrap { overflow-x: auto; margin: 12px 0; }
+  table { border-collapse: collapse; width: 100%; font-size: 14.5px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 13px; }
+  td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  tfoot td { font-weight: 700; }
+  figure { margin: 20px 0; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+  figure svg { width: 100%; height: auto; display: block; color: var(--text); }
+  figcaption { color: var(--muted); font-size: 14px; margin-top: 10px; }
+  .note, .warn { border-radius: 10px; padding: 12px 16px; margin: 16px 0; }
+  .note { background: var(--accent-soft); }
+  .warn { background: var(--warn-soft); }
+  .warn b:first-child, .note b:first-child { display: block; }
+  ol.steps { counter-reset: s; list-style: none; padding: 0; }
+  ol.steps > li { counter-increment: s; position: relative; padding: 0 0 18px 46px; }
+  ol.steps > li::before { content: counter(s); position: absolute; left: 0; top: 0; width: 30px; height: 30px; border-radius: 50%; background: var(--accent); color: var(--bg); font-weight: 700; display: grid; place-items: center; font-size: 14px; }
+  .check { color: var(--accent); font-weight: 600; }
+  code { background: var(--surface); border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; font-size: 14px; }
+  .chip { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 99px; border: 1px solid var(--line); color: var(--muted); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 700px) { .grid2 { grid-template-columns: 1fr; } }
+  .themebtn { position: fixed; top: 12px; right: 12px; background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; font: inherit; font-size: 13px; cursor: pointer; }
+</style>
+</head>
+<body>
+<button class="themebtn" id="themeBtn" type="button">Clair / sombre</button>
+<div class="wrap">
+
+<h1>Boîtier simulateur ECG 12 dérivations</h1>
+<p class="lede"><b>Nouveau :</b> une carte électronique prête à commander (projet KiCad + fichiers Gerber) remplace la plaque à pastilles. Guide de fabrication complet : il se branche en USB sur le PC, est piloté par le logiciel « Simulateur ECG » et envoie un ECG sur les 10 électrodes du câble patient de l'Edan SE-601.</p>
+
+<div class="facts">
+  <div class="fact"><b>≈ 35 €</b><span>de composants</span></div>
+  <div class="fact"><b>3–4 h</b><span>de montage</span></div>
+  <div class="fact"><b>8 voies</b><span>indépendantes, 12 bits</span></div>
+  <div class="fact"><b>USB</b><span>alimentation + commande</span></div>
+</div>
+
+<nav class="toc" aria-label="Sommaire">
+  <ol>
+    <li><a href="#principe">Principe</a></li>
+    <li><a href="#courses">Liste de courses</a></li>
+    <li><a href="#outils">Outils</a></li>
+    <li><a href="#schema">Schéma électrique</a></li>
+    <li><a href="#plaque">Plan de la plaque</a></li>
+    <li><a href="#facade">Plan du boîtier</a></li>
+    <li><a href="#montage">Montage pas à pas</a></li>
+    <li><a href="#firmware">Programmer l'ESP32</a></li>
+    <li><a href="#essais">Premiers essais au multimètre</a></li>
+    <li><a href="#se601">Brancher le SE-601</a></li>
+    <li><a href="#option">Option impédance de peau</a></li>
+    <li><a href="#depannage">Dépannage</a></li>
+  </ol>
+</nav>
+
+<h2 id="principe"><span class="n">1</span> Principe</h2>
+<p>Le logiciel calcule 500 fois par seconde la tension que chaque électrode doit recevoir. Il l'envoie en USB à un <b>ESP32</b> (petite carte à microcontrôleur). L'ESP32 pilote deux <b>convertisseurs numérique-analogique MCP4728</b> qui sortent chacun 4 tensions entre 0 et 3,3 V. Un <b>diviseur de tension</b> (22 kΩ + 100 Ω) ramène chaque tension au niveau du millivolt, comme sur un vrai patient.</p>
+
+<figure>
+<svg viewBox="0 0 860 300" role="img" aria-label="Chaîne du signal : PC, USB, ESP32, deux bus I2C, deux DAC MCP4728, huit diviseurs, électrodes du câble patient">
+  <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
+  <g fill="none" stroke="currentColor" stroke-width="1.6">
+    <rect x="10" y="115" width="110" height="70" rx="8"/>
+    <rect x="180" y="115" width="120" height="70" rx="8"/>
+    <rect x="370" y="40" width="130" height="70" rx="8"/>
+    <rect x="370" y="190" width="130" height="70" rx="8"/>
+    <rect x="570" y="40" width="120" height="70" rx="8"/>
+    <rect x="570" y="190" width="120" height="70" rx="8"/>
+    <rect x="740" y="20" width="110" height="260" rx="8" stroke="var(--accent)" stroke-width="2"/>
+    <line x1="120" y1="150" x2="178" y2="150" marker-end="url(#ar)"/>
+    <path d="M300,140 C335,140 335,75 368,75" marker-end="url(#ar)"/>
+    <path d="M300,160 C335,160 335,225 368,225" marker-end="url(#ar)"/>
+    <line x1="500" y1="75" x2="568" y2="75" marker-end="url(#ar)"/>
+    <line x1="500" y1="225" x2="568" y2="225" marker-end="url(#ar)"/>
+    <line x1="690" y1="75" x2="738" y2="75" marker-end="url(#ar)"/>
+    <line x1="690" y1="225" x2="738" y2="225" marker-end="url(#ar)"/>
+  </g>
+  <g fill="currentColor" font-size="13" text-anchor="middle">
+    <text x="65" y="146" font-weight="700">PC</text><text x="65" y="164" font-size="11">Simulateur ECG</text>
+    <text x="149" y="140" font-size="11">USB</text>
+    <text x="240" y="146" font-weight="700">ESP32</text><text x="240" y="164" font-size="11">tampon 4 s, 500 Hz</text>
+    <text x="435" y="70" font-weight="700">MCP4728 n°1</text><text x="435" y="88" font-size="11">I2C bus A (18/19)</text>
+    <text x="435" y="220" font-weight="700">MCP4728 n°2</text><text x="435" y="238" font-size="11">I2C bus B (21/22)</text>
+    <text x="630" y="70" font-weight="700">4 diviseurs</text><text x="630" y="88" font-size="11">22 kΩ / 100 Ω</text>
+    <text x="630" y="220" font-weight="700">4 diviseurs</text><text x="630" y="238" font-size="11">22 kΩ / 100 Ω</text>
+    <text x="534" y="66" font-size="11">0–3,3 V</text><text x="534" y="216" font-size="11">0–3,3 V</text>
+    <text x="714" y="66" font-size="11">mV</text><text x="714" y="216" font-size="11">mV</text>
+    <text x="795" y="48" font-weight="700" fill="var(--accent)">Électrodes</text>
+    <text x="795" y="80">LA · LL</text><text x="795" y="100">V1 · V2</text>
+    <text x="795" y="214">V3 · V4</text><text x="795" y="234">V5 · V6</text>
+    <text x="795" y="150" font-size="11">RA + RL</text><text x="795" y="166" font-size="11">= masse</text>
+  </g>
+</svg>
+<figcaption>Le PC fait tout le calcul ; le boîtier ne fait que convertir et atténuer. Les 8 électrodes actives reçoivent chacune leur propre tension, RA et RL servent de référence.</figcaption>
+</figure>
+
+<h2 id="courses"><span class="n">2</span> Liste de courses</h2>
+<p>Disponible chez Gotronic, Conrad, Amazon ou AliExpress (plus long, moins cher). Prends des résistances à couche métallique <b>1 %</b> : la précision du boîtier en dépend.</p>
+<div class="tablewrap">
+<table>
+  <thead><tr><th>Qté</th><th>Composant</th><th>À chercher</th><th>Prix ≈</th></tr></thead>
+  <tbody>
+    <tr><td class="num">1</td><td><b>ESP32 DevKitC</b> 38 broches (ESP32-WROOM-32)</td><td>« ESP32 DevKitC V4 » ou « ESP32 WROOM-32 38 pin ». Puce USB CP2102 ou CH340, les deux marchent.</td><td class="num">8 €</td></tr>
+    <tr><td class="num">2</td><td><b>Module DAC MCP4728</b> 4 voies 12 bits I2C</td><td>« MCP4728 module » (Adafruit 4470 ou clone CJMCU-4728)</td><td class="num">2 × 5 €</td></tr>
+    <tr><td class="num">10</td><td>Résistance <b>22 kΩ 1 %</b> ¼ W</td><td>couche métallique (8 + 2 de rechange)</td><td class="num">1 €</td></tr>
+    <tr><td class="num">10</td><td>Résistance <b>100 Ω 1 %</b> ¼ W</td><td>couche métallique (8 + 2 de rechange)</td><td class="num">1 €</td></tr>
+    <tr><td class="num">1</td><td>Plaque à pastilles <b>7 × 9 cm</b></td><td>« perfboard 70x90 double face »</td><td class="num">2 €</td></tr>
+    <tr><td class="num">3</td><td>Barrettes femelles 2,54 mm (1 × 40)</td><td>pour embrocher l'ESP32 et les modules sans les souder</td><td class="num">2 €</td></tr>
+    <tr><td class="num">10</td><td><b>Bornes pour pinces ECG</b></td><td>vis M4 × 16 inox + écrou + rondelle, ou « boutons-pression mâles 4 mm » à visser</td><td class="num">3 €</td></tr>
+    <tr><td class="num">1</td><td>Boîtier plastique ≈ 120 × 80 × 40 mm</td><td>« boîtier ABS 120x80x40 » (type Hammond 1591)</td><td class="num">5 €</td></tr>
+    <tr><td class="num">1</td><td>Câble USB <b>de données</b></td><td>micro-USB ou USB-C selon ton ESP32 (pas un câble de charge seule)</td><td class="num">—</td></tr>
+    <tr><td class="num">—</td><td>Fil de câblage souple 0,25 mm² (rouge, noir, couleurs)</td><td>« fil silicone 26 AWG » ou fil de nappe</td><td class="num">3 €</td></tr>
+    <tr><td class="num">4</td><td>Entretoises M3 × 10 mm + vis</td><td>pour fixer la plaque au fond du boîtier</td><td class="num">1 €</td></tr>
+  </tbody>
+  <tfoot><tr><td></td><td>Total</td><td></td><td class="num">≈ 36 €</td></tr></tfoot>
+</table>
+</div>
+<div class="warn"><b>⚠ Piège à éviter</b>N'achète pas d'ESP32-S3 ou d'ESP32-C3 « super mini » : leurs broches sont différentes du plan. Prends bien le <b>DevKitC 38 broches</b>.</div>
+
+<h2 id="outils"><span class="n">3</span> Outils</h2>
+<ul>
+  <li>Fer à souder 30–60 W, étain 0,8 mm avec flux, pompe ou tresse à dessouder</li>
+  <li><b>Multimètre</b> avec calibre 200 mV (indispensable pour les essais)</li>
+  <li>Pince coupante, pince à dénuder</li>
+  <li>Perceuse, forets 3 mm et 4 mm, foret étagé (ou lime ronde) pour la découpe USB</li>
+  <li>Ordinateur avec l'<b>Arduino IDE</b> (gratuit)</li>
+</ul>
+
+<h2 id="schema"><span class="n">4</span> Schéma électrique</h2>
+<h3>Alimentation et bus I2C</h3>
+<p>L'ESP32 est alimenté par l'USB et fournit le 3,3 V aux deux modules. Chaque module a son propre bus I2C : ils peuvent ainsi garder la même adresse d'usine (0x60).</p>
+<div class="tablewrap">
+<table>
+  <thead><tr><th>Broche ESP32</th><th>Vers MCP4728 n°1</th><th>Vers MCP4728 n°2</th><th>Couleur conseillée</th></tr></thead>
+  <tbody>
+    <tr><td><b>3V3</b></td><td>VCC</td><td>VCC</td><td>rouge</td></tr>
+    <tr><td><b>GND</b></td><td>GND</td><td>GND</td><td>noir</td></tr>
+    <tr><td><b>GPIO 18</b></td><td>SDA</td><td>—</td><td>bleu</td></tr>
+    <tr><td><b>GPIO 19</b></td><td>SCL</td><td>—</td><td>jaune</td></tr>
+    <tr><td><b>GPIO 21</b></td><td>—</td><td>SDA</td><td>bleu</td></tr>
+    <tr><td><b>GPIO 22</b></td><td>—</td><td>SCL</td><td>jaune</td></tr>
+    <tr><td><b>GND</b></td><td>LDAC (si présente)</td><td>LDAC (si présente)</td><td>noir</td></tr>
+  </tbody>
+</table>
+</div>
+<p class="chip">La broche RDY des modules reste non connectée.</p>
+
+<h3>Une voie de sortie (à faire 8 fois)</h3>
+<figure>
+<svg viewBox="0 0 760 230" role="img" aria-label="Une voie : sortie DAC, résistance 22 kilo-ohms, nœud relié à la borne électrode, résistance 100 ohms vers la masse commune">
+  <g fill="none" stroke="currentColor" stroke-width="1.8">
+    <rect x="20" y="70" width="120" height="60" rx="6"/>
+    <line x1="140" y1="100" x2="220" y2="100"/>
+    <rect x="220" y="86" width="110" height="28" rx="3"/>
+    <line x1="330" y1="100" x2="440" y2="100"/>
+    <line x1="440" y1="100" x2="600" y2="100"/>
+    <line x1="440" y1="100" x2="440" y2="125"/>
+    <rect x="426" y="125" width="28" height="56" rx="3"/>
+    <line x1="440" y1="181" x2="440" y2="205"/>
+    <line x1="80" y1="205" x2="700" y2="205" stroke-width="3"/>
+    <line x1="80" y1="130" x2="80" y2="205"/>
+    <circle cx="620" cy="100" r="18" stroke="var(--accent)" stroke-width="2.5"/>
+  </g>
+  <circle cx="440" cy="100" r="5" fill="currentColor"/>
+  <circle cx="620" cy="100" r="6" fill="var(--accent)"/>
+  <g fill="currentColor" font-size="13" text-anchor="middle">
+    <text x="80" y="96" font-weight="700">MCP4728</text><text x="80" y="114" font-size="11">sortie VA…VD</text>
+    <text x="275" y="105" font-weight="700">22 kΩ</text>
+    <text x="180" y="90" font-size="11">0 à 3,3 V</text>
+    <text x="490" y="157" font-weight="700" text-anchor="start">100 Ω</text>
+    <text x="440" y="80" font-size="11">nœud</text>
+    <text x="520" y="90" font-size="11">0 à 15 mV</text>
+    <text x="620" y="140" font-weight="700" fill="var(--accent)">Borne électrode</text>
+    <text x="390" y="224" font-size="12">MASSE COMMUNE (GND) — reliée aussi aux bornes RA et RL</text>
+  </g>
+</svg>
+<figcaption>Le diviseur divise par 221 : 1 mV sur l'électrode = 221 mV en sortie du DAC. La résistance de 100 Ω donne en plus une faible impédance de sortie, qui rend le signal peu sensible aux parasites.</figcaption>
+</figure>
+
+<h3>Affectation des 8 voies</h3>
+<div class="tablewrap">
+<table>
+  <thead><tr><th>Module</th><th>Sortie</th><th>Électrode</th><th>Code couleur IEC</th><th>Code AHA (US)</th></tr></thead>
+  <tbody>
+    <tr><td>n°1</td><td>VA</td><td><b>LA</b> — bras gauche</td><td>jaune (L)</td><td>noir</td></tr>
+    <tr><td>n°1</td><td>VB</td><td><b>LL</b> — jambe gauche</td><td>vert (F)</td><td>rouge</td></tr>
+    <tr><td>n°1</td><td>VC</td><td><b>V1</b></td><td>rouge (C1)</td><td>rouge</td></tr>
+    <tr><td>n°1</td><td>VD</td><td><b>V2</b></td><td>jaune (C2)</td><td>jaune</td></tr>
+    <tr><td>n°2</td><td>VA</td><td><b>V3</b></td><td>vert (C3)</td><td>vert</td></tr>
+    <tr><td>n°2</td><td>VB</td><td><b>V4</b></td><td>marron (C4)</td><td>bleu</td></tr>
+    <tr><td>n°2</td><td>VC</td><td><b>V5</b></td><td>noir (C5)</td><td>orange</td></tr>
+    <tr><td>n°2</td><td>VD</td><td><b>V6</b></td><td>violet (C6)</td><td>violet</td></tr>
+    <tr><td>—</td><td>GND</td><td><b>RA</b> — bras droit</td><td>rouge (R)</td><td>blanc</td></tr>
+    <tr><td>—</td><td>GND</td><td><b>RL</b> — jambe droite</td><td>noir (N)</td><td>vert</td></tr>
+  </tbody>
+</table>
+</div>
+<p>Vérifie quel code de couleurs utilise ton câble patient SE-601 (IEC en France, en principe). L'étiquette sur chaque fiche (R, L, F, N, C1…C6) fait foi.</p>
+
+<h2 id="plaque"><span class="n">5</span> Plan de la plaque</h2>
+<figure>
+<svg viewBox="0 0 760 520" role="img" aria-label="Implantation sur plaque 7 par 9 centimètres : ESP32 à gauche, deux modules DAC à droite, huit diviseurs en ligne en bas avec rail de masse">
+  <rect x="10" y="10" width="740" height="500" rx="8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="6 4"/>
+  <g fill="none" stroke="currentColor" stroke-width="1.6">
+    <rect x="40" y="40" width="170" height="300" rx="6"/>
+    <rect x="300" y="40" width="190" height="110" rx="6"/>
+    <rect x="530" y="40" width="190" height="110" rx="6"/>
+  </g>
+  <rect x="75" y="20" width="100" height="26" rx="4" fill="none" stroke="var(--accent)" stroke-width="2"/>
+  <g fill="currentColor" font-size="13" text-anchor="middle">
+    <text x="125" y="38" font-size="11" fill="var(--accent)">USB vers bord</text>
+    <text x="125" y="180" font-weight="700">ESP32 DevKitC</text>
+    <text x="125" y="198" font-size="11">sur barrettes femelles</text>
+    <text x="395" y="90" font-weight="700">MCP4728 n°1</text><text x="395" y="108" font-size="11">VA VB VC VD vers le bas</text>
+    <text x="625" y="90" font-weight="700">MCP4728 n°2</text><text x="625" y="108" font-size="11">VA VB VC VD vers le bas</text>
+  </g>
+  <!-- liaisons I2C -->
+  <g fill="none" stroke-width="2">
+    <path d="M210,90 H300" stroke="var(--red)"/>
+    <path d="M210,110 H300" stroke="currentColor"/>
+    <path d="M210,130 H262 M262,130 C285,130 280,70 300,70" stroke="var(--blue)"/>
+    <path d="M210,150 H262 M262,150 C290,150 285,60 300,60" stroke="var(--warn)"/>
+    <path d="M250,90 V20 H560 V40" stroke="var(--red)"/>
+    <path d="M240,110 V30 H580 V40" stroke="currentColor"/>
+    <path d="M210,250 H520 V140 H530" stroke="var(--blue)"/>
+    <path d="M210,270 H510 V125 H530" stroke="var(--warn)"/>
+  </g>
+  <g fill="currentColor" font-size="11">
+    <text x="214" y="86">3V3</text><text x="214" y="106">GND</text><text x="214" y="126">18 SDA</text><text x="214" y="146">19 SCL</text>
+    <text x="214" y="246">21 SDA</text><text x="214" y="266">22 SCL</text>
+  </g>
+  <!-- 8 voies -->
+  <g fill="none" stroke="currentColor" stroke-width="1.6">
+    <line x1="270" y1="470" x2="730" y2="470" stroke-width="4"/>
+    <line x1="210" y1="320" x2="250" y2="320"/><line x1="250" y1="320" x2="250" y2="470"/><line x1="250" y1="470" x2="270" y2="470" stroke-width="4"/>
+  </g>
+  <g fill="currentColor" font-size="11" text-anchor="middle">
+    <text x="214" y="316" text-anchor="start">GND</text>
+    <text x="500" y="495">rail de masse (fil rigide nu) → RA, RL et GND des modules</text>
+    <text x="40" y="405" text-anchor="start" font-size="12" font-weight="700">22 kΩ</text>
+    <text x="40" y="448" text-anchor="start" font-size="12" font-weight="700">100 Ω</text>
+    <text x="40" y="380" text-anchor="start" font-size="12">nœud → fil vers borne</text>
+  </g>
+  <!-- colonnes de voies dessinées une à une -->
+  <g fill="none" stroke="currentColor" stroke-width="1.6">
+    <line x1="315" y1="150" x2="315" y2="390"/><rect x="307" y="390" width="16" height="30" rx="2"/><line x1="315" y1="420" x2="315" y2="430"/><rect x="307" y="430" width="16" height="26" rx="2"/><line x1="315" y1="456" x2="315" y2="470"/>
+    <line x1="365" y1="150" x2="365" y2="390"/><rect x="357" y="390" width="16" height="30" rx="2"/><line x1="365" y1="420" x2="365" y2="430"/><rect x="357" y="430" width="16" height="26" rx="2"/><line x1="365" y1="456" x2="365" y2="470"/>
+    <line x1="415" y1="150" x2="415" y2="390"/><rect x="407" y="390" width="16" height="30" rx="2"/><line x1="415" y1="420" x2="415" y2="430"/><rect x="407" y="430" width="16" height="26" rx="2"/><line x1="415" y1="456" x2="415" y2="470"/>
+    <line x1="465" y1="150" x2="465" y2="390"/><rect x="457" y="390" width="16" height="30" rx="2"/><line x1="465" y1="420" x2="465" y2="430"/><rect x="457" y="430" width="16" height="26" rx="2"/><line x1="465" y1="456" x2="465" y2="470"/>
+    <line x1="545" y1="150" x2="545" y2="390"/><rect x="537" y="390" width="16" height="30" rx="2"/><line x1="545" y1="420" x2="545" y2="430"/><rect x="537" y="430" width="16" height="26" rx="2"/><line x1="545" y1="456" x2="545" y2="470"/>
+    <line x1="595" y1="150" x2="595" y2="390"/><rect x="587" y="390" width="16" height="30" rx="2"/><line x1="595" y1="420" x2="595" y2="430"/><rect x="587" y="430" width="16" height="26" rx="2"/><line x1="595" y1="456" x2="595" y2="470"/>
+    <line x1="645" y1="150" x2="645" y2="390"/><rect x="637" y="390" width="16" height="30" rx="2"/><line x1="645" y1="420" x2="645" y2="430"/><rect x="637" y="430" width="16" height="26" rx="2"/><line x1="645" y1="456" x2="645" y2="470"/>
+    <line x1="695" y1="150" x2="695" y2="390"/><rect x="687" y="390" width="16" height="30" rx="2"/><line x1="695" y1="420" x2="695" y2="430"/><rect x="687" y="430" width="16" height="26" rx="2"/><line x1="695" y1="456" x2="695" y2="470"/>
+  </g>
+  <g fill="var(--accent)">
+    <circle cx="315" cy="425" r="4"/><circle cx="365" cy="425" r="4"/><circle cx="415" cy="425" r="4"/><circle cx="465" cy="425" r="4"/>
+    <circle cx="545" cy="425" r="4"/><circle cx="595" cy="425" r="4"/><circle cx="645" cy="425" r="4"/><circle cx="695" cy="425" r="4"/>
+  </g>
+  <g fill="currentColor" font-size="12" text-anchor="start" font-weight="700">
+    <text x="321" y="175">LA</text><text x="371" y="175">LL</text><text x="421" y="175">V1</text><text x="471" y="175">V2</text>
+    <text x="551" y="175">V3</text><text x="601" y="175">V4</text><text x="651" y="175">V5</text><text x="701" y="175">V6</text>
+  </g>
+  <g fill="currentColor" font-size="10" text-anchor="start">
+    <text x="321" y="190">VA</text><text x="371" y="190">VB</text><text x="421" y="190">VC</text><text x="471" y="190">VD</text>
+    <text x="551" y="190">VA</text><text x="601" y="190">VB</text><text x="651" y="190">VC</text><text x="701" y="190">VD</text>
+  </g>
+</svg>
+<figcaption>Vue de dessus. Chaque colonne = une voie : sortie du module → 22 kΩ debout → point vert (nœud, d'où part le fil vers la borne) → 100 Ω → rail de masse. Rouge 3V3, noir GND, bleu SDA, orange SCL.</figcaption>
+</figure>
+<div class="note"><b>Astuce</b>Monte les résistances debout, au pas de 5 colonnes de trous (≈ 12,7 mm) entre voies. Le nœud est simplement le point de soudure commun entre la 22 kΩ et la 100 Ω.</div>
+
+<h2 id="facade"><span class="n">6</span> Plan du boîtier</h2>
+<p>Les bornes sont placées comme sur un corps humain : impossible de se tromper en clippant le câble patient.</p>
+<figure>
+<svg viewBox="0 0 640 420" role="img" aria-label="Couvercle du boîtier vu de dessus : bornes des membres aux quatre coins, six bornes précordiales en arc au centre, découpe USB sur le côté gauche">
+  <rect x="20" y="20" width="560" height="380" rx="14" fill="none" stroke="currentColor" stroke-width="2"/>
+  <rect x="2" y="185" width="22" height="50" rx="3" fill="none" stroke="var(--accent)" stroke-width="2"/>
+  <g fill="none" stroke="currentColor" stroke-width="2">
+    <circle cx="90" cy="90" r="16"/><circle cx="510" cy="90" r="16"/><circle cx="90" cy="330" r="16"/><circle cx="510" cy="330" r="16"/>
+    <circle cx="240" cy="175" r="13"/><circle cx="300" cy="175" r="13"/><circle cx="340" cy="225" r="13"/><circle cx="390" cy="255" r="13"/><circle cx="445" cy="262" r="13"/><circle cx="500" cy="250" r="13"/>
+  </g>
+  <g fill="currentColor"><circle cx="90" cy="90" r="4"/><circle cx="510" cy="90" r="4"/><circle cx="90" cy="330" r="4"/><circle cx="510" cy="330" r="4"/>
+    <circle cx="240" cy="175" r="3"/><circle cx="300" cy="175" r="3"/><circle cx="340" cy="225" r="3"/><circle cx="390" cy="255" r="3"/><circle cx="445" cy="262" r="3"/><circle cx="500" cy="250" r="3"/></g>
+  <g fill="currentColor" font-size="14" font-weight="700" text-anchor="middle">
+    <text x="90" y="128">RA (R)</text><text x="510" y="128">LA (L)</text><text x="90" y="368">RL (N)</text><text x="510" y="368">LL (F)</text>
+    <text x="240" y="207" font-size="12">V1</text><text x="300" y="207" font-size="12">V2</text><text x="340" y="257" font-size="12">V3</text><text x="390" y="287" font-size="12">V4</text><text x="445" y="294" font-size="12">V5</text><text x="500" y="282" font-size="12">V6</text>
+  </g>
+  <g fill="currentColor" font-size="11" text-anchor="middle">
+    <text x="90" y="145">masse</text><text x="90" y="385">masse</text>
+    <text x="40" y="255" fill="var(--accent)">USB</text>
+    <text x="320" y="395">Couvercle vu de dessus — perçages Ø 4 mm (vis M4) — 120 × 80 mm à l'échelle ≈ ×4,6</text>
+  </g>
+</svg>
+<figcaption>Bornes des membres aux quatre coins (côté droit du patient = côté gauche du dessin, comme en face de lui). Les six précordiales suivent l'arc V1 → V6 du thorax. La prise USB de l'ESP32 sort par une découpe sur le petit côté gauche.</figcaption>
+</figure>
+<p>Dimensions conseillées pour un couvercle de 120 × 80 mm (origine = coin haut-gauche) :</p>
+<div class="tablewrap">
+<table>
+  <thead><tr><th>Borne</th><th>X (mm)</th><th>Y (mm)</th><th>Borne</th><th>X (mm)</th><th>Y (mm)</th></tr></thead>
+  <tbody>
+    <tr><td>RA</td><td class="num">15</td><td class="num">15</td><td>V1</td><td class="num">47</td><td class="num">33</td></tr>
+    <tr><td>LA</td><td class="num">105</td><td class="num">15</td><td>V2</td><td class="num">60</td><td class="num">33</td></tr>
+    <tr><td>RL</td><td class="num">15</td><td class="num">66</td><td>V3</td><td class="num">69</td><td class="num">44</td></tr>
+    <tr><td>LL</td><td class="num">105</td><td class="num">66</td><td>V4</td><td class="num">79</td><td class="num">50</td></tr>
+    <tr><td></td><td></td><td></td><td>V5</td><td class="num">91</td><td class="num">52</td></tr>
+    <tr><td></td><td></td><td></td><td>V6</td><td class="num">103</td><td class="num">49</td></tr>
+  </tbody>
+</table>
+</div>
+<p>Les précordiales sont espacées d'au moins 12 mm : assez pour clipper des pinces ECG côte à côte. Avec des pinces plus grosses, prends un boîtier plus large et garde le même dessin.</p>
+
+<h2 id="montage"><span class="n">7</span> Montage pas à pas</h2>
+<ol class="steps">
+  <li><b>Contrôle des composants.</b> Mesure chaque résistance au multimètre avant de la souder : 22 kΩ doit lire 21,8–22,2 kΩ, 100 Ω doit lire 99–101 Ω. Sépare-les en deux tas.</li>
+  <li><b>Barrettes femelles.</b> Coupe 2 barrettes de 19 broches pour l'ESP32, et des barrettes à la longueur des modules MCP4728. Embroche l'ESP32 et les modules dessus, pose le tout sur la plaque comme sur le plan, puis soude les barrettes. Retire ensuite les cartes : elles ne doivent jamais chauffer.</li>
+  <li><b>Rail de masse.</b> Soude un fil rigide nu le long du bas de la plaque. Relie-le au GND de l'ESP32 et au GND des deux modules.</li>
+  <li><b>Alimentation.</b> Relie 3V3 de l'ESP32 aux VCC des deux modules (fil rouge). <span class="check">Contrôle :</span> au multimètre en ohmmètre, 3V3 et GND ne doivent pas être en court-circuit (lecture &gt; 1 kΩ).</li>
+  <li><b>Bus I2C.</b> GPIO 18 → SDA n°1, GPIO 19 → SCL n°1, GPIO 21 → SDA n°2, GPIO 22 → SCL n°2. Si les modules ont une broche LDAC, relie-la à la masse.</li>
+  <li><b>Les 8 voies.</b> Pour chaque colonne : 22 kΩ entre la sortie du module et le nœud, 100 Ω entre le nœud et le rail de masse. <span class="check">Contrôle :</span> entre chaque nœud et la masse tu dois lire ≈ 100 Ω ; entre la sortie du module et le nœud ≈ 22 kΩ.</li>
+  <li><b>Perçage du boîtier.</b> Trace les bornes avec le tableau ci-dessus, perce à 3 mm puis à 4 mm. Découpe le passage USB sur le côté (repère la position une fois la plaque posée sur ses entretoises).</li>
+  <li><b>Bornes.</b> Monte les vis M4 : tête dehors, rondelle + écrou dedans, puis une cosse ou une boucle de fil sous un 2e écrou.</li>
+  <li><b>Câblage vers les bornes.</b> Un fil par nœud vers sa borne (garde l'ordre du tableau), et deux fils du rail de masse vers RA et RL. Fils courts et regroupés : moins de parasites.</li>
+  <li><b>Étiquetage.</b> Colle les étiquettes RA, LA, RL, LL, V1…V6 à côté de chaque borne, avec les couleurs de ton câble patient.</li>
+  <li><b>Fermeture.</b> Remets l'ESP32 et les modules sur leurs barrettes, fixe la plaque sur ses entretoises, branche l'USB, ferme.</li>
+</ol>
+
+<h2 id="firmware"><span class="n">8</span> Programmer l'ESP32</h2>
+<ol class="steps">
+  <li>Installe l'<b>Arduino IDE</b> (arduino.cc). Dans <i>Fichier → Préférences</i>, ajoute l'URL de gestionnaire de cartes : <code>https://espressif.github.io/arduino-esp32/package_esp32_index.json</code></li>
+  <li><i>Outils → Type de carte → Gestionnaire de cartes</i> : installe <b>esp32 by Espressif Systems</b>.</li>
+  <li>Branche l'ESP32. S'il n'apparaît pas dans <i>Outils → Port</i>, installe le pilote <b>CP210x</b> (Silicon Labs) ou <b>CH340</b> (WCH), selon la puce écrite près du connecteur USB.</li>
+  <li>Ouvre <code>firmware/esp32_ecg_sim_12d/esp32_ecg_sim_12d.ino</code>, choisis la carte <b>ESP32 Dev Module</b> et le port COM, puis clique sur <b>Téléverser</b>. Si l'envoi bloque sur « Connecting… », maintiens le bouton <b>BOOT</b> de l'ESP32 pendant 2 secondes.</li>
+  <li>Ouvre le <i>Moniteur série</i> à <b>921600 bauds</b>. Tu dois voir :<br><code>ECGSIM v2 12D</code><br><code>MCP4728 bus A: 0x60  bus B: 0x60</code><br>Si une adresse affiche <code>0x00</code>, le module correspondant est mal câblé (voir Dépannage).</li>
+  <li><b>Ferme le moniteur série</b> : sinon le logiciel ne pourra pas prendre le port.</li>
+</ol>
+
+<h2 id="essais"><span class="n">9</span> Premiers essais au multimètre</h2>
+<p>Ouvre le logiciel <b>Simulateur ECG</b>, clique sur <b>Connecter le boîtier</b> (le voyant passe au vert), puis sur le préréglage <b>Étalonnage 1 mV</b> : c'est un créneau qui change toutes les secondes, assez lent pour un multimètre.</p>
+<div class="tablewrap">
+<table>
+  <thead><tr><th>Point de mesure (par rapport à la masse)</th><th>Calibre</th><th>Doit alterner entre</th></tr></thead>
+  <tbody>
+    <tr><td>Sortie VA du module n°1 (avant la 22 kΩ)</td><td>20 V</td><td class="num">1,65 V ↔ 1,87 V</td></tr>
+    <tr><td>Borne LA</td><td>200 mV</td><td class="num">7,5 mV ↔ 8,5 mV</td></tr>
+    <tr><td>Borne LL</td><td>200 mV</td><td class="num">7,5 mV ↔ 8,5 mV</td></tr>
+    <tr><td>Bornes V1 à V6</td><td>200 mV</td><td class="num">7,5 mV ↔ 9,1 mV</td></tr>
+    <tr><td>Bornes RA et RL</td><td>200 mV</td><td class="num">0 mV fixe</td></tr>
+  </tbody>
+</table>
+</div>
+<p>Le fond continu de 7,5 mV est normal : l'ECG le supprime avec son filtre (il tolère jusqu'à 300 mV de décalage d'électrode). Ce qui compte, c'est le <b>saut de 1 mV</b> (1,67 mV sur V1–V6, normal avec ce préréglage).</p>
+<p>Avec Pause dans le logiciel, toutes les bornes se stabilisent à ≈ 7,5 mV au bout de 4 secondes : le boîtier revient au repos.</p>
+
+<h2 id="se601"><span class="n">10</span> Brancher le SE-601</h2>
+<ol class="steps">
+  <li>Clippe les 10 fiches du câble patient sur leurs bornes (vérifie les lettres R, L, F, N, C1…C6).</li>
+  <li>Sur le SE-601 : gain <b>10 mm/mV</b>, vitesse <b>25 mm/s</b>, filtres par défaut.</li>
+  <li>Logiciel : <b>Étalonnage 1 mV</b>. Sur le tracé, le créneau doit mesurer <b>10 mm</b> en I, II et V1–V6. Si tu lis 9,6 mm, augmente le « Rapport du diviseur » dans le logiciel (221 → 230) ; si tu lis 10,4 mm, diminue-le. La valeur reste en mémoire.</li>
+  <li>Lance <b>Sinusal 60</b> : le SE-601 doit afficher 60 bpm et un tracé 12 dérivations normal, sans alarme électrode.</li>
+  <li>Déroule ensuite le protocole complet : préréglages vitesse, filtres, pathologies, ECG réels PTB-XL (voir le LISEZMOI du logiciel).</li>
+</ol>
+<div class="note"><b>Astuce traçabilité</b>Note la valeur du rapport du diviseur obtenue et la date dans ta fiche matériel : c'est l'étalonnage de ton boîtier. Revérifie-le une fois par an au multimètre (tableau du §9).</div>
+
+<h2 id="option"><span class="n">11</span> Option « impédance de peau »</h2>
+<p>Pour tester comme sur une vraie peau (tests type IEC 60601-2-25), on ajoute en série sur chaque électrode l'impédance électrode-peau normalisée : <b>51 kΩ en parallèle avec 47 nF</b>, court-circuitable par un interrupteur.</p>
+<figure>
+<svg viewBox="0 0 640 170" role="img" aria-label="Option : entre le nœud et la borne, une résistance 51 kilo-ohms en parallèle avec un condensateur 47 nanofarads, court-circuitable par un interrupteur">
+  <g fill="none" stroke="currentColor" stroke-width="1.8">
+    <line x1="30" y1="85" x2="200" y2="85"/>
+    <line x1="200" y1="50" x2="200" y2="120"/><line x1="380" y1="50" x2="380" y2="120"/>
+    <line x1="200" y1="50" x2="245" y2="50"/><rect x="245" y="38" width="90" height="24" rx="3"/><line x1="335" y1="50" x2="380" y2="50"/>
+    <line x1="200" y1="120" x2="282" y2="120"/><line x1="282" y1="104" x2="282" y2="136"/><line x1="298" y1="104" x2="298" y2="136"/><line x1="298" y1="120" x2="380" y2="120"/>
+    <line x1="380" y1="85" x2="560" y2="85"/>
+    <path d="M200,85 V150 H250 L320,138 M330,150 H380 V120" />
+    <circle cx="585" cy="85" r="15" stroke="var(--accent)" stroke-width="2.5"/>
+  </g>
+  <circle cx="30" cy="85" r="5" fill="currentColor"/>
+  <g fill="currentColor" font-size="12" text-anchor="middle">
+    <text x="30" y="70">nœud</text><text x="290" y="55" font-weight="700">51 kΩ</text><text x="290" y="100" font-weight="700">47 nF</text>
+    <text x="290" y="166">interrupteur (fermé = sans impédance)</text>
+    <text x="585" y="125" fill="var(--accent)" font-weight="700">borne</text>
+  </g>
+</svg>
+<figcaption>À ajouter sur les 10 bornes (RA et RL compris). Un interrupteur DIP 10 positions ou un inverseur 10 voies permet de passer d'un mode à l'autre. Coût ≈ 5 €.</figcaption>
+</figure>
+<p>Avec l'impédance active, le SE-601 doit garder un tracé propre et la même amplitude (l'entrée d'un ECG fait plus de 10 MΩ, la perte est inférieure à 1 %).</p>
+
+<h2 id="depannage"><span class="n">12</span> Dépannage</h2>
+<div class="tablewrap">
+<table>
+  <thead><tr><th>Symptôme</th><th>Cause probable</th><th>Solution</th></tr></thead>
+  <tbody>
+    <tr><td>L'ESP32 n'apparaît pas dans les ports COM</td><td>Pilote manquant ou câble de charge seule</td><td>Installer CP210x/CH340, changer de câble USB</td></tr>
+    <tr><td>« Aucun boîtier n'a répondu » dans le logiciel</td><td>Firmware absent, ou moniteur série Arduino ouvert</td><td>Re-téléverser, fermer l'Arduino IDE</td></tr>
+    <tr><td>Moniteur : <code>bus A: 0x00</code></td><td>SDA/SCL inversés ou non soudés, module non alimenté</td><td>Vérifier 3,3 V sur VCC du module, vérifier 18/19 (ou 21/22 pour le bus B)</td></tr>
+    <tr><td>Une seule dérivation plate ou bizarre</td><td>Voie mal soudée ou borne mal reliée</td><td>Mesurer 100 Ω nœud-masse et 22 kΩ sortie-nœud sur cette voie</td></tr>
+    <tr><td>Toutes les amplitudes ≈ 2 % fausses</td><td>Tolérance des résistances</td><td>Ajuster le rapport du diviseur dans le logiciel</td></tr>
+    <tr><td>Beaucoup de 50 Hz sur le tracé</td><td>Fils longs, PC portable sur secteur</td><td>Raccourcir les fils, essayer le PC sur batterie, activer le filtre AC du SE-601</td></tr>
+    <tr><td>Compteur « coupures » qui monte</td><td>Fenêtre du logiciel réduite ou PC surchargé</td><td>Garder le logiciel au premier plan, fermer les autres logiciels</td></tr>
+    <tr><td>Le SE-601 affiche « électrode débranchée »</td><td>Fiche mal clippée, ou ECG qui teste les électrodes par un courant</td><td>Vérifier les fiches ; si le message persiste partout, essayer l'option impédance de peau</td></tr>
+  </tbody>
+</table>
+</div>
+
+<div class="warn"><b>⚠ Sécurité</b>Le boîtier ne se branche que sur le PC (USB) et sur le câble patient de l'ECG. Ne jamais le relier à un patient ni au secteur. C'est un outil de vérification fonctionnelle : pour un contrôle opposable, compare-le une fois à un simulateur étalonné (Fluke ProSim ou équivalent).</div>
+
+</div>
+<script>
+  (function () {
+    var btn = document.getElementById('themeBtn'), root = document.documentElement;
+    try { var t = localStorage.getItem('guide-theme'); if (t) root.setAttribute('data-theme', t); } catch (e) {}
+    btn.addEventListener('click', function () {
+      var dark = root.getAttribute('data-theme') ? root.getAttribute('data-theme') === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+      var next = dark ? 'light' : 'dark';
+      root.setAttribute('data-theme', next);
+      try { localStorage.setItem('guide-theme', next); } catch (e) {}
+    });
+  })();
+</script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+"Reference","Value","Footprint","QUANTITY"
+"C1,C2","100nF","Capacitor_THT:C_Disc_D5.0mm_W2.5mm_P2.50mm","2"
+"C3","10uF","Capacitor_THT:CP_Radial_D5.0mm_P2.00mm","1"
+"R1-R8","22k 1%","Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal","8"
+"R9-R16","100 1%","Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal","8"
+"U1","ESP32 DevKitC 38 broches","simulateur:ESP32_DevKitC_38_dual","1"
+"U2,U3","MCP4728 module","Connector_PinHeader_2.54mm:PinHeader_1x09_P2.54mm_Vertical","2"

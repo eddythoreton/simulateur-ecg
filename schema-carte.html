@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Schéma carte simulateur ECG</title>
+<style>
+  :root {
+    --bg: #f7f6f2; --surface: #ffffff; --text: #1d2125; --muted: #5d6670; --line: #dcd9d1;
+    --accent: #0f7a4a; --accent-soft: #e3f3ea; --warn-soft: #fbf0dc; --pwr: #b3261e; --sig: #1f5fae; --scl: #9a5b00;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #121518; --surface: #1a1f24; --text: #e6ebef; --muted: #98a3ad; --line: #2c343c;
+      --accent: #3ccf8a; --accent-soft: #163428; --warn-soft: #34290f; --pwr: #ff7b72; --sig: #79b0ff; --scl: #f0b44a;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #121518; --surface: #1a1f24; --text: #e6ebef; --muted: #98a3ad; --line: #2c343c;
+    --accent: #3ccf8a; --accent-soft: #163428; --warn-soft: #34290f; --pwr: #ff7b72; --sig: #79b0ff; --scl: #f0b44a;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 "Segoe UI", system-ui, -apple-system, sans-serif; }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 32px 16px 80px; }
+  h1 { font-size: 28px; line-height: 1.2; margin: 0 0 6px; }
+  .lede { color: var(--muted); margin: 0 0 24px; max-width: 75ch; }
+  h2 { font-size: 21px; margin: 40px 0 12px; padding-top: 8px; border-top: 1px solid var(--line); }
+  h3 { font-size: 16px; margin: 22px 0 8px; }
+  figure { margin: 16px 0; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px; overflow-x: auto; }
+  figure svg { width: 100%; min-width: 760px; height: auto; display: block; color: var(--text); }
+  figcaption { color: var(--muted); font-size: 14px; margin-top: 8px; }
+  .tablewrap { overflow-x: auto; margin: 10px 0; }
+  table { border-collapse: collapse; width: 100%; font-size: 14.5px; background: var(--surface); border: 1px solid var(--line); }
+  th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-size: 13px; font-weight: 600; }
+  td.ref { font-weight: 700; white-space: nowrap; }
+  td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  tfoot td { font-weight: 700; }
+  .note { background: var(--accent-soft); border-radius: 10px; padding: 12px 16px; margin: 14px 0; }
+  .warn { background: var(--warn-soft); border-radius: 10px; padding: 12px 16px; margin: 14px 0; }
+  .note b:first-child, .warn b:first-child { display: block; }
+  .themebtn { position: fixed; top: 12px; right: 12px; background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; font: inherit; font-size: 13px; cursor: pointer; }
+  @media print { .themebtn { display: none; } body { background: #fff; } }
+</style>
+</head>
+<body>
+<button class="themebtn" id="themeBtn" type="button">Clair / sombre</button>
+<div class="wrap">
+<h1>Carte du simulateur ECG 12 dérivations</h1>
+<p class="lede">Schéma électrique complet avec les repères de chaque composant (U, R, C, J), puis la nomenclature à commander. Les repères du schéma correspondent à ceux de la liste.</p>
+
+<h2>Schéma électrique</h2>
+<figure>
+<svg viewBox="0 0 1100 790" role="img" aria-label="Schéma complet : ESP32 U1 relié par deux bus I2C aux DAC U2 et U3 ; chacune des 8 sorties passe par une résistance 22 kilo-ohms puis un nœud chargé par 100 ohms vers la masse et relié à une borne électrode ; RA et RL reliés à la masse">
+  <defs>
+    <g id="gnd"><line x1="0" y1="0" x2="0" y2="8" stroke="currentColor" stroke-width="1.6"/><line x1="-9" y1="8" x2="9" y2="8" stroke="currentColor" stroke-width="1.8"/><line x1="-5.5" y1="12" x2="5.5" y2="12" stroke="currentColor" stroke-width="1.6"/><line x1="-2" y1="16" x2="2" y2="16" stroke="currentColor" stroke-width="1.6"/></g>
+    <g id="vcc"><line x1="0" y1="0" x2="0" y2="-8" stroke="var(--pwr)" stroke-width="1.8"/><line x1="-9" y1="-8" x2="9" y2="-8" stroke="var(--pwr)" stroke-width="2"/></g>
+  </defs>
+
+  <!-- U1 ESP32 -->
+  <g fill="none" stroke="currentColor" stroke-width="1.8">
+    <rect x="60" y="110" width="170" height="420" rx="4"/>
+    <line x1="230" y1="160" x2="262" y2="160" stroke="var(--pwr)"/>
+    <line x1="230" y1="200" x2="262" y2="200"/>
+    <line x1="230" y1="260" x2="320" y2="260" stroke="var(--sig)"/>
+    <line x1="230" y1="300" x2="340" y2="300" stroke="var(--scl)"/>
+    <line x1="230" y1="380" x2="340" y2="380" stroke="var(--sig)"/>
+    <line x1="230" y1="420" x2="320" y2="420" stroke="var(--scl)"/>
+    <line x1="230" y1="490" x2="262" y2="490"/>
+    <line x1="20" y1="320" x2="60" y2="320" stroke-width="3"/>
+  </g>
+  <use href="#vcc" x="262" y="160" transform="translate(0,0)"/>
+  <line x1="262" y1="160" x2="262" y2="152" stroke="var(--pwr)" stroke-width="1.8"/>
+  <use href="#gnd" x="262" y="200"/>
+  <use href="#gnd" x="262" y="490"/>
+  <g fill="currentColor" font-size="12">
+    <text x="145" y="100" text-anchor="middle" font-weight="700" font-size="14">U1 — ESP32 DevKitC</text>
+    <text x="222" y="164" text-anchor="end">3V3</text>
+    <text x="222" y="204" text-anchor="end">GND</text>
+    <text x="222" y="264" text-anchor="end">GPIO18</text>
+    <text x="222" y="304" text-anchor="end">GPIO19</text>
+    <text x="222" y="384" text-anchor="end">GPIO21</text>
+    <text x="222" y="424" text-anchor="end">GPIO22</text>
+    <text x="222" y="494" text-anchor="end">GND</text>
+    <text x="68" y="314">USB</text>
+    <text x="20" y="345" font-size="11">vers PC</text>
+    <text x="270" y="140" fill="var(--pwr)" font-size="11">+3V3</text>
+  </g>
+
+  <!-- bus I2C -->
+  <g fill="none" stroke-width="1.8">
+    <polyline points="320,260 320,200 440,200" stroke="var(--sig)"/>
+    <polyline points="340,300 340,230 440,230" stroke="var(--scl)"/>
+    <polyline points="340,380 340,480 440,480" stroke="var(--sig)"/>
+    <polyline points="320,420 320,510 440,510" stroke="var(--scl)"/>
+  </g>
+  <g fill="currentColor" font-size="11">
+    <text x="360" y="194">SDA bus A</text><text x="360" y="224">SCL bus A</text>
+    <text x="360" y="474">SDA bus B</text><text x="360" y="504">SCL bus B</text>
+  </g>
+
+  <!-- U2 / U3 -->
+  <g fill="none" stroke="currentColor" stroke-width="1.8">
+    <rect x="440" y="90" width="150" height="200" rx="4"/>
+    <rect x="440" y="370" width="150" height="200" rx="4"/>
+    <!-- alim U2 -->
+    <line x1="440" y1="110" x2="410" y2="110" stroke="var(--pwr)"/>
+    <line x1="440" y1="140" x2="410" y2="140"/>
+    <line x1="440" y1="270" x2="410" y2="270"/>
+    <!-- alim U3 -->
+    <line x1="440" y1="390" x2="410" y2="390" stroke="var(--pwr)"/>
+    <line x1="440" y1="420" x2="410" y2="420"/>
+    <line x1="440" y1="550" x2="410" y2="550"/>
+  </g>
+  <use href="#vcc" x="410" y="110"/>
+  <use href="#gnd" x="410" y="140"/>
+  <use href="#gnd" x="410" y="270"/>
+  <use href="#vcc" x="410" y="390"/>
+  <use href="#gnd" x="410" y="420"/>
+  <use href="#gnd" x="410" y="550"/>
+  <g fill="currentColor" font-size="12">
+    <text x="515" y="82" text-anchor="middle" font-weight="700" font-size="14">U2 — MCP4728</text>
+    <text x="515" y="362" text-anchor="middle" font-weight="700" font-size="14">U3 — MCP4728</text>
+    <text x="448" y="114">VCC</text><text x="448" y="144">GND</text><text x="448" y="204">SDA</text><text x="448" y="234">SCL</text><text x="448" y="274">LDAC</text>
+    <text x="448" y="394">VCC</text><text x="448" y="424">GND</text><text x="448" y="484">SDA</text><text x="448" y="514">SCL</text><text x="448" y="554">LDAC</text>
+    <text x="582" y="114" text-anchor="end">VA</text><text x="582" y="164" text-anchor="end">VB</text><text x="582" y="214" text-anchor="end">VC</text><text x="582" y="264" text-anchor="end">VD</text>
+    <text x="582" y="394" text-anchor="end">VA</text><text x="582" y="444" text-anchor="end">VB</text><text x="582" y="494" text-anchor="end">VC</text><text x="582" y="544" text-anchor="end">VD</text>
+    <text x="515" y="310" text-anchor="middle" font-size="11" fill="var(--muted)">adresse 0x60 (bus A)</text>
+    <text x="515" y="590" text-anchor="middle" font-size="11" fill="var(--muted)">adresse 0x60 (bus B)</text>
+    <text x="400" y="96" fill="var(--pwr)" font-size="11" text-anchor="end">+3V3</text>
+    <text x="400" y="376" fill="var(--pwr)" font-size="11" text-anchor="end">+3V3</text>
+  </g>
+
+  <!-- 8 voies de sortie -->
+  <g fill="none" stroke="currentColor" stroke-width="1.8">
+    <path d="M590,110 H640 M700,110 H860 M760,110 V118 M760,142 V146"/>
+    <rect x="640" y="102" width="60" height="16"/><rect x="754" y="118" width="12" height="24"/><circle cx="868" cy="110" r="8"/>
+    <path d="M590,160 H610 V180 H640 M700,180 H860 M760,180 V188 M760,212 V216"/>
+    <rect x="640" y="172" width="60" height="16"/><rect x="754" y="188" width="12" height="24"/><circle cx="868" cy="180" r="8"/>
+    <path d="M590,210 H620 V250 H640 M700,250 H860 M760,250 V258 M760,282 V286"/>
+    <rect x="640" y="242" width="60" height="16"/><rect x="754" y="258" width="12" height="24"/><circle cx="868" cy="250" r="8"/>
+    <path d="M590,260 H630 V320 H640 M700,320 H860 M760,320 V328 M760,352 V356"/>
+    <rect x="640" y="312" width="60" height="16"/><rect x="754" y="328" width="12" height="24"/><circle cx="868" cy="320" r="8"/>
+    <path d="M590,390 H640 M700,390 H860 M760,390 V398 M760,422 V426"/>
+    <rect x="640" y="382" width="60" height="16"/><rect x="754" y="398" width="12" height="24"/><circle cx="868" cy="390" r="8"/>
+    <path d="M590,440 H610 V460 H640 M700,460 H860 M760,460 V468 M760,492 V496"/>
+    <rect x="640" y="452" width="60" height="16"/><rect x="754" y="468" width="12" height="24"/><circle cx="868" cy="460" r="8"/>
+    <path d="M590,490 H620 V530 H640 M700,530 H860 M760,530 V538 M760,562 V566"/>
+    <rect x="640" y="522" width="60" height="16"/><rect x="754" y="538" width="12" height="24"/><circle cx="868" cy="530" r="8"/>
+    <path d="M590,540 H630 V600 H640 M700,600 H860 M760,600 V608 M760,632 V636"/>
+    <rect x="640" y="592" width="60" height="16"/><rect x="754" y="608" width="12" height="24"/><circle cx="868" cy="600" r="8"/>
+  </g>
+  <use href="#gnd" x="760" y="146"/><circle cx="760" cy="110" r="3.5" fill="currentColor"/>
+  <text x="670" y="98" fill="currentColor" font-size="11" text-anchor="middle">R1 22k</text><text x="772" y="134" fill="currentColor" font-size="11">R9 100</text>
+  <text x="884" y="114" fill="currentColor" font-size="13" font-weight="700">J1  LA (L)</text>
+  <use href="#gnd" x="760" y="216"/><circle cx="760" cy="180" r="3.5" fill="currentColor"/>
+  <text x="670" y="168" fill="currentColor" font-size="11" text-anchor="middle">R2 22k</text><text x="772" y="204" fill="currentColor" font-size="11">R10 100</text>
+  <text x="884" y="184" fill="currentColor" font-size="13" font-weight="700">J2  LL (F)</text>
+  <use href="#gnd" x="760" y="286"/><circle cx="760" cy="250" r="3.5" fill="currentColor"/>
+  <text x="670" y="238" fill="currentColor" font-size="11" text-anchor="middle">R3 22k</text><text x="772" y="274" fill="currentColor" font-size="11">R11 100</text>
+  <text x="884" y="254" fill="currentColor" font-size="13" font-weight="700">J3  V1 (C1)</text>
+  <use href="#gnd" x="760" y="356"/><circle cx="760" cy="320" r="3.5" fill="currentColor"/>
+  <text x="670" y="308" fill="currentColor" font-size="11" text-anchor="middle">R4 22k</text><text x="772" y="344" fill="currentColor" font-size="11">R12 100</text>
+  <text x="884" y="324" fill="currentColor" font-size="13" font-weight="700">J4  V2 (C2)</text>
+  <use href="#gnd" x="760" y="426"/><circle cx="760" cy="390" r="3.5" fill="currentColor"/>
+  <text x="670" y="378" fill="currentColor" font-size="11" text-anchor="middle">R5 22k</text><text x="772" y="414" fill="currentColor" font-size="11">R13 100</text>
+  <text x="884" y="394" fill="currentColor" font-size="13" font-weight="700">J5  V3 (C3)</text>
+  <use href="#gnd" x="760" y="496"/><circle cx="760" cy="460" r="3.5" fill="currentColor"/>
+  <text x="670" y="448" fill="currentColor" font-size="11" text-anchor="middle">R6 22k</text><text x="772" y="484" fill="currentColor" font-size="11">R14 100</text>
+  <text x="884" y="464" fill="currentColor" font-size="13" font-weight="700">J6  V4 (C4)</text>
+  <use href="#gnd" x="760" y="566"/><circle cx="760" cy="530" r="3.5" fill="currentColor"/>
+  <text x="670" y="518" fill="currentColor" font-size="11" text-anchor="middle">R7 22k</text><text x="772" y="554" fill="currentColor" font-size="11">R15 100</text>
+  <text x="884" y="534" fill="currentColor" font-size="13" font-weight="700">J7  V5 (C5)</text>
+  <use href="#gnd" x="760" y="636"/><circle cx="760" cy="600" r="3.5" fill="currentColor"/>
+  <text x="670" y="588" fill="currentColor" font-size="11" text-anchor="middle">R8 22k</text><text x="772" y="624" fill="currentColor" font-size="11">R16 100</text>
+  <text x="884" y="604" fill="currentColor" font-size="13" font-weight="700">J8  V6 (C6)</text>
+  <!-- RA / RL -->
+  <g fill="none" stroke="currentColor" stroke-width="1.8">
+    <circle cx="868" cy="700" r="8"/><circle cx="868" cy="750" r="8"/>
+    <polyline points="860,700 820,700 820,760"/><line x1="860" y1="750" x2="820" y2="750"/>
+  </g>
+  <circle cx="820" cy="750" r="3.5" fill="currentColor"/>
+  <use href="#gnd" x="820" y="760"/>
+  <g fill="currentColor" font-size="13" font-weight="700"><text x="884" y="704">J9  RA (R)</text><text x="884" y="754">J10  RL (N)</text></g>
+
+  <!-- découplage -->
+  <g fill="none" stroke="currentColor" stroke-width="1.8">
+    <rect x="40" y="580" width="330" height="125" rx="6" stroke-dasharray="5 4" stroke="var(--muted)"/>
+    <line x1="80" y1="620" x2="320" y2="620" stroke="var(--pwr)"/>
+    <line x1="120" y1="620" x2="120" y2="640"/><line x1="108" y1="640" x2="132" y2="640"/><line x1="108" y1="647" x2="132" y2="647"/><line x1="120" y1="647" x2="120" y2="662"/>
+    <line x1="200" y1="620" x2="200" y2="640"/><line x1="188" y1="640" x2="212" y2="640"/><line x1="188" y1="647" x2="212" y2="647"/><line x1="200" y1="647" x2="200" y2="662"/>
+    <line x1="280" y1="620" x2="280" y2="640"/><line x1="268" y1="640" x2="292" y2="640"/><path d="M268,649 Q280,642 292,649"/><line x1="280" y1="647" x2="280" y2="662"/>
+  </g>
+  <use href="#gnd" x="120" y="662"/><use href="#gnd" x="200" y="662"/><use href="#gnd" x="280" y="662"/>
+  <g fill="currentColor" font-size="11">
+    <text x="50" y="598" fill="var(--muted)">Découplage (au plus près de U2 et U3)</text>
+    <text x="50" y="616" fill="var(--pwr)">+3V3</text>
+    <text x="137" y="648">C1 100n</text><text x="217" y="648">C2 100n</text><text x="297" y="648">C3 10µ</text>
+  </g>
+</svg>
+<figcaption>Symboles IEC (résistance = rectangle). Rouge : +3V3 ; bleu : SDA ; orange : SCL. Tous les symboles de masse sont reliés entre eux (masse commune). Chaque nœud (point noir) entre la 22 kΩ et la 100 Ω est relié à sa borne J.</figcaption>
+</figure>
+
+<h3>Liste des liaisons (pour vérifier au multimètre)</h3>
+<div class="tablewrap">
+<table>
+  <thead><tr><th>Nom de la liaison</th><th>Relie</th></tr></thead>
+  <tbody>
+    <tr><td class="ref">+3V3</td><td>U1 3V3 · U2 VCC · U3 VCC · C1 · C2 · C3 (+)</td></tr>
+    <tr><td class="ref">GND</td><td>U1 GND · U2 GND et LDAC · U3 GND et LDAC · C1 · C2 · C3 (−) · R9 à R16 · J9 (RA) · J10 (RL)</td></tr>
+    <tr><td class="ref">SDA_A</td><td>U1 GPIO18 · U2 SDA</td></tr>
+    <tr><td class="ref">SCL_A</td><td>U1 GPIO19 · U2 SCL</td></tr>
+    <tr><td class="ref">SDA_B</td><td>U1 GPIO21 · U3 SDA</td></tr>
+    <tr><td class="ref">SCL_B</td><td>U1 GPIO22 · U3 SCL</td></tr>
+    <tr><td class="ref">N1 à N4</td><td>U2 VA→R1 ; R1·R9·J1 (LA) — U2 VB→R2 ; R2·R10·J2 (LL) — U2 VC→R3 ; R3·R11·J3 (V1) — U2 VD→R4 ; R4·R12·J4 (V2)</td></tr>
+    <tr><td class="ref">N5 à N8</td><td>U3 VA→R5 ; R5·R13·J5 (V3) — U3 VB→R6 ; R6·R14·J6 (V4) — U3 VC→R7 ; R7·R15·J7 (V5) — U3 VD→R8 ; R8·R16·J8 (V6)</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2>Nomenclature (liste des composants)</h2>
+<h3>Carte de base</h3>
+<div class="tablewrap">
+<table>
+  <thead><tr><th>Repère</th><th>Qté</th><th>Désignation</th><th>Valeur / référence</th><th>Prix ≈</th></tr></thead>
+  <tbody>
+    <tr><td class="ref">U1</td><td class="num">1</td><td>Carte microcontrôleur</td><td>ESP32 DevKitC V4, 38 broches, ESP32-WROOM-32 (USB CP2102 ou CH340)</td><td class="num">8 €</td></tr>
+    <tr><td class="ref">U2, U3</td><td class="num">2</td><td>Module convertisseur N/A 4 voies 12 bits I2C</td><td>MCP4728 (Adafruit 4470 ou clone CJMCU-4728)</td><td class="num">10 €</td></tr>
+    <tr><td class="ref">R1–R8</td><td class="num">8</td><td>Résistance couche métallique ¼ W</td><td><b>22 kΩ 1 %</b> (rouge rouge noir rouge marron)</td><td class="num">1 €</td></tr>
+    <tr><td class="ref">R9–R16</td><td class="num">8</td><td>Résistance couche métallique ¼ W</td><td><b>100 Ω 1 %</b> (marron noir noir noir marron)</td><td class="num">1 €</td></tr>
+    <tr><td class="ref">C1, C2</td><td class="num">2</td><td>Condensateur céramique</td><td>100 nF (marqué 104), 50 V</td><td class="num">0,5 €</td></tr>
+    <tr><td class="ref">C3</td><td class="num">1</td><td>Condensateur électrolytique</td><td>10 µF, 16 V ou plus (attention au sens : bande = −)</td><td class="num">0,5 €</td></tr>
+    <tr><td class="ref">J1–J10</td><td class="num">10</td><td>Bornes pour pinces ECG</td><td>vis M4 × 16 inox + 2 écrous + rondelle, ou boutons-pression mâles 4 mm</td><td class="num">3 €</td></tr>
+    <tr><td class="ref">—</td><td class="num">1</td><td>Plaque à pastilles double face</td><td>70 × 90 mm, pas 2,54 mm</td><td class="num">2 €</td></tr>
+    <tr><td class="ref">—</td><td class="num">3</td><td>Barrette femelle sécable</td><td>1 × 40, pas 2,54 mm (supports de U1, U2, U3)</td><td class="num">2 €</td></tr>
+    <tr><td class="ref">—</td><td class="num">1</td><td>Boîtier ABS</td><td>≈ 120 × 80 × 40 mm</td><td class="num">5 €</td></tr>
+    <tr><td class="ref">—</td><td class="num">4</td><td>Entretoises + vis</td><td>M3 × 10 mm</td><td class="num">1 €</td></tr>
+    <tr><td class="ref">—</td><td class="num">1</td><td>Fil de câblage</td><td>souple 26 AWG, 4 couleurs (rouge, noir, bleu, jaune)</td><td class="num">3 €</td></tr>
+    <tr><td class="ref">—</td><td class="num">1</td><td>Câble USB de données</td><td>selon la prise de U1 (micro-USB ou USB-C)</td><td class="num">—</td></tr>
+  </tbody>
+  <tfoot><tr><td></td><td></td><td>Total carte de base</td><td></td><td class="num">≈ 37 €</td></tr></tfoot>
+</table>
+</div>
+
+<h3>Option « impédance de peau » (IEC 60601-2-25)</h3>
+<div class="tablewrap">
+<table>
+  <thead><tr><th>Repère</th><th>Qté</th><th>Désignation</th><th>Valeur</th><th>Prix ≈</th></tr></thead>
+  <tbody>
+    <tr><td class="ref">R17–R26</td><td class="num">10</td><td>Résistance couche métallique 1 %</td><td>51 kΩ</td><td class="num">1 €</td></tr>
+    <tr><td class="ref">C4–C13</td><td class="num">10</td><td>Condensateur film (MKT)</td><td>47 nF</td><td class="num">2 €</td></tr>
+    <tr><td class="ref">SW1</td><td class="num">1</td><td>Interrupteur DIP 10 positions</td><td>fermé = impédance court-circuitée</td><td class="num">1 €</td></tr>
+  </tbody>
+</table>
+</div>
+<p>Chaque ensemble « R 51 kΩ ∥ C 47 nF » se place en série entre le nœud (ou la masse pour J9/J10) et sa borne J ; l'interrupteur correspondant de SW1 le court-circuite.</p>
+
+<div class="note"><b>Conseil d'achat</b>Un assortiment de résistances couche métallique 1 % (≈ 600 pièces, 30 valeurs, 6–8 €) contient en général 22 kΩ, 100 Ω et 51 kΩ, et sert pour toutes tes réparations. Même chose pour un assortiment de condensateurs céramiques.</div>
+<div class="warn"><b>Avant de souder</b>Compare le nom des broches de tes modules MCP4728 au schéma : selon le fabricant, VA–VD peuvent s'appeler A–D ou OUTA–OUTD, et LDAC peut ne pas être sortie (elle est alors déjà reliée à la masse sur le module).</div>
+</div>
+<script>
+  (function () {
+    var btn = document.getElementById('themeBtn'), root = document.documentElement;
+    try { var t = localStorage.getItem('schema-theme'); if (t) root.setAttribute('data-theme', t); } catch (e) {}
+    btn.addEventListener('click', function () {
+      var dark = root.getAttribute('data-theme') ? root.getAttribute('data-theme') === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+      var next = dark ? 'light' : 'dark';
+      root.setAttribute('data-theme', next);
+      try { localStorage.setItem('schema-theme', next); } catch (e) {}
+    });
+  })();
+</script>
+</body>
+</html>

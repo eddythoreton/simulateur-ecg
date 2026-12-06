@@ -1,0 +1,1 @@
+(sym_lib_table (version 7) (lib (name "simulateur")(type "KiCad")(uri "${KIPRJMOD}/simulateur.kicad_sym")(options "")(descr "Simulateur ECG")))
