@@ -10,7 +10,7 @@ enregistré sur de vrais patients**) et un boîtier ESP32 l'applique sur les
 
 ## 1. Installer le logiciel
 
-Lancer `Simulateur ECG Setup 1.0.0.exe` (dossier `app/dist`). Windows peut
+Télécharger `Simulateur-ECG-Setup-x.y.z.exe` depuis la page [Releases](https://github.com/eddythoreton/simulateur-ecg/releases/latest) puis le lancer. Windows peut
 afficher « Windows a protégé votre ordinateur » car le logiciel n'est pas signé :
 **Informations complémentaires → Exécuter quand même**. Un raccourci est créé
 sur le bureau.
