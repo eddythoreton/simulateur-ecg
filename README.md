@@ -35,6 +35,7 @@ Sans boîtier, le logiciel fonctionne en **mode démo**.
 | Document | Contenu |
 |---|---|
 | [Guide de construction et d'utilisation](docs/guide-construction.md) | Pièces, branchements, firmware, PTB-XL, protocole de test |
+| [Vue 3D de la carte et du montage](docs/viewer-3d.html) | Carte, composants et boîtier en 3D, vue éclatée (à ouvrir dans un navigateur) |
 | [Guide du boîtier (HTML)](docs/guide-boitier.html) | Montage pas à pas, à ouvrir dans un navigateur |
 | [Schéma de la carte (HTML)](docs/schema-carte.html) | Schéma illustré |
 | [Carte électronique](pcb/LISEZMOI-carte.md) | PCB KiCad 100 × 100 mm, fichiers de fabrication JLCPCB |
